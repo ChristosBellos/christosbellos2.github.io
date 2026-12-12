@@ -1,0 +1,25 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Refresh European Team Stats",
+      "type": "shell",
+      "command": "powershell -ExecutionPolicy Bypass -File refresh.ps1",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
+    },
+    {
+      "label": "Preview stats (Streamlit)",
+      "type": "shell",
+      "command": ".\\.venv\\Scripts\\python.exe -m streamlit run app.py",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
+    }
+  ]
+}
