@@ -19,7 +19,7 @@ from database import (
 )
 from export_web import write_payload
 from names import option_label
-from scraper import CURRENT_SEASON, LEAGUE_META, PREVIOUS_SEASON, scrape_all
+from scraper import CURRENT_SEASON, LEAGUE_META, PREVIOUS_SEASON, refresh_played_opponents, scrape_all
 
 UNAVAILABLE = "Μη διαθέσιμων στατιστικών"
 
@@ -374,6 +374,7 @@ def render_refresh() -> None:
         try:
             frame, reports = scrape_all(on_progress)
             saved = upsert_team_stats(frame) if not frame.empty else 0
+            refresh_played_opponents()
         except Exception as exc:  # noqa: BLE001 - show the failure in the page
             st.error(f"Η ανανέωση δεν ολοκληρώθηκε: {exc}")
             return

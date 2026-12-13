@@ -56,6 +56,7 @@ EUROLEAGUE_GAME_STATS_URL = (
     "https://api-live.euroleague.net/v2/competitions/"
     "{competition}/seasons/{season_code}/games/{game_code}/stats"
 )
+ESAKE_TEAM_STATS_URL = "https://www.esake.gr/el/action/EsakeStats?mode=3"
 
 CURRENT_SEASON = "2026-27"
 PREVIOUS_SEASON = "2025-26"
@@ -565,11 +566,111 @@ def fetch_page(url: str) -> str:
     return _fetch_rendered(url)
 
 
+def _made_attempted(text: object) -> tuple[float | None, float | None]:
+    raw = str(text or "").replace("–", "-").replace("—", "-")
+    parts = re.split(r"\s*-\s*", raw)
+    if len(parts) != 2:
+        return None, None
+    return parse_number(parts[0]), parse_number(parts[1])
+
+
+def parse_esake_team_stats(html: str) -> pd.DataFrame:
+    """Read the ESAKE team totals table (GP, points, shooting, rebounds)."""
+    if not html or _is_challenge(html):
+        return pd.DataFrame()
+    soup = BeautifulSoup(html, "lxml")
+    rows: list[dict[str, object]] = []
+    seen: set[str] = set()
+    for table in soup.find_all("table"):
+        header = None
+        for row in table.find_all("tr"):
+            cells = [cell.get_text(" ", strip=True) for cell in row.find_all(["th", "td"])]
+            folded = [fold_token(cell) for cell in cells]
+            if header is None:
+                if "gp" in folded and ("ομαδα" in folded or "ομάδα" in folded):
+                    header = {fold_token(cell): index for index, cell in enumerate(cells)}
+                continue
+            if len(cells) < 8:
+                continue
+            raw_name = cells[header.get("ομαδα", header.get("ομάδα", 0))]
+            raw_name = re.sub(r"^\d+\s+", "", raw_name).strip()
+            team_name = canonical_team_name(raw_name)
+            if not team_name or team_name in seen:
+                continue
+            two_made, two_att = _made_attempted(cells[header.get("2pm-a", -1)] if "2pm-a" in header else "")
+            three_made, three_att = _made_attempted(cells[header.get("3pm-a", -1)] if "3pm-a" in header else "")
+            ft_made, ft_att = _made_attempted(cells[header.get("ftm-a", -1)] if "ftm-a" in header else "")
+            gp = parse_number(cells[header["gp"]]) if "gp" in header else None
+            if not isinstance(gp, (int, float)) or gp <= 0:
+                continue
+            fgm = (two_made or 0) + (three_made or 0)
+            fga = (two_att or 0) + (three_att or 0)
+            points = parse_number(cells[header["p"]]) if "p" in header else None
+            ppg = parse_number(cells[header["ppg"]]) if "ppg" in header else None
+            if ppg is None and points is not None:
+                ppg = points / gp
+            def cell(key: str) -> float | None:
+                if key not in header:
+                    return None
+                return parse_number(cells[header[key]])
+
+            item = {
+                "team_name": team_name,
+                "gp": gp,
+                "mpg": 40.0,
+                "ppg": ppg if ppg is not None else (points / gp if points is not None else None),
+                "fgm": fgm / gp,
+                "fga": fga / gp,
+                "fg_pct": fgm / fga if fga else None,
+                "tpm": (three_made or 0) / gp,
+                "tpa": (three_att or 0) / gp,
+                "tp_pct": (three_made / three_att) if three_made is not None and three_att else None,
+                "ftm": (ft_made or 0) / gp,
+                "fta": (ft_att or 0) / gp,
+                "ft_pct": (ft_made / ft_att) if ft_made is not None and ft_att else None,
+                "orb": (cell("o.rebs") or 0) / gp,
+                "drb": (cell("d.rebs") or 0) / gp,
+                "rpg": (cell("rebs") or 0) / gp,
+                "apg": (cell("ast") or 0) / gp,
+                "spg": (cell("stl") or 0) / gp,
+                "bpg": (cell("blk") or 0) / gp,
+                "tov": (cell("to") or 0) / gp,
+                "pf": (cell("fouls f") or cell("fouls") or 0) / gp,
+            }
+            seen.add(team_name)
+            rows.append(item)
+        if rows:
+            break
+    return pd.DataFrame(rows) if rows else pd.DataFrame()
+
+
+def scrape_esake_team_stats() -> pd.DataFrame:
+    """Download current Stoiximan GBL team averages from ESAKE."""
+    try:
+        response = _session.get(ESAKE_TEAM_STATS_URL, timeout=40)
+        response.raise_for_status()
+    except requests.RequestException as exc:
+        raise RuntimeError(f"Η ΕΣΑΚΕ δεν απάντησε: {exc}") from exc
+    frame = parse_esake_team_stats(response.content.decode("utf-8", "replace"))
+    if frame.empty:
+        raise RuntimeError("Δεν βρέθηκε πίνακας ομάδων στην ΕΣΑΚΕ.")
+    return frame
+
+
 def scrape_league(league: dict[str, str]) -> pd.DataFrame:
     """Scrape one competition table into a clean DataFrame.
 
+    Euroleague and Eurocup always come from the live official feed so the
+    GP matches the latest finished round. The Greek league comes from ESAKE.
     An empty frame means the season page loaded and has no games yet.
     """
+    if euroleague_api_codes(league["league_code"], league["season"]):
+        frame = euroleague_fallback(league)
+        if frame.empty:
+            raise RuntimeError(f"Ο επίσημος πίνακας για {league['league_name']} είναι κενός.")
+        return frame
+    if league["league_code"] == "greek_a1":
+        return annotate(scrape_esake_team_stats(), league, "ΕΣΑΚΕ")
     document = fetch_page(league["url"])
     if season_unavailable(document):
         return pd.DataFrame(columns=OUTPUT_COLUMNS)

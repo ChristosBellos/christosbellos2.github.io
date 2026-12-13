@@ -26,6 +26,7 @@ from scraper import (
     _averages_from_logs,
     annotate,
     opponent_rows_from_games,
+    parse_esake_team_stats,
     parse_html_table,
     parse_percent,
     parse_stats_document,
@@ -128,6 +129,27 @@ class ParseTests(unittest.TestCase):
         self.assertIsNone(missing["net_rtg"])
         self.assertIsNotNone(missing["off_rtg"])
 
+    def test_esake_team_table_uses_latest_games(self) -> None:
+        html = """
+        <table>
+          <tr><td></td><td>SHOTS</td><td>REBOUNDS</td><td></td></tr>
+          <tr><th>ΟΜΑΔΑ</th><th>GP</th><th>P</th><th>PPG</th><th>2PM-A</th><th>3PM-A</th>
+              <th>FTM-A</th><th>REBS</th><th>D.REBS</th><th>O.REBS</th><th>AST</th>
+              <th>BLK</th><th>BLK-ON</th><th>FOULS F</th><th>FOULS M</th><th>STL</th>
+              <th>TO</th><th>RANK</th></tr>
+          <tr><td>3 ΑΡΗΣ</td><td>10</td><td>846</td><td>84,60</td><td>195 - 381</td>
+              <td>96 - 273</td><td>168 - 221</td><td>348</td><td>246</td><td>102</td>
+              <td>196</td><td>37</td><td>34</td><td>220</td><td>200</td><td>70</td>
+              <td>120</td><td>80</td></tr>
+        </table>
+        """
+        frame = parse_esake_team_stats(html)
+        self.assertEqual(frame.iloc[0]["team_name"], "Aris Midea Thessaloniki")
+        self.assertEqual(frame.iloc[0]["gp"], 10)
+        self.assertAlmostEqual(float(frame.iloc[0]["ppg"]), 84.6)
+        self.assertAlmostEqual(float(frame.iloc[0]["fgm"]), (195 + 96) / 10)
+        self.assertAlmostEqual(float(frame.iloc[0]["apg"]), 19.6)
+
     def test_unstarted_season_is_recognized(self) -> None:
         page = "## 2026-2027 Euroleague Averages - Team Totals\n\nStats are not available for this season."
         self.assertTrue(season_unavailable(page))
@@ -138,6 +160,8 @@ class ParseTests(unittest.TestCase):
         self.assertEqual(canonical_team_name("FC Barcelona"), "Barca")
         self.assertEqual(canonical_team_name("Kosner Baskonia Vitoria-Gasteiz"), "Baskonia")
         self.assertEqual(canonical_team_name("Hapoel IBI Tel Aviv"), "Hapoel Tel Aviv")
+        self.assertEqual(canonical_team_name("ΠΑΝΑΘΗΝΑΪΚΟΣ AKTOR"), "Panathinaikos")
+        self.assertEqual(canonical_team_name("ΔΟΞΑ ΛΕΥΚΑΔΑΣ ELABET"), "AE Doxa Lefkadas")
         self.assertEqual(canonical_team_name("Aris Thessaloniki Betsson"), "Aris Midea Thessaloniki")
         self.assertEqual(canonical_team_name("Cosea JL Bourg-en-Bresse"), "JL Bourg-en-Bresse")
         self.assertEqual(canonical_team_name("Fenerbahce Tarfin Istanbul"), "Fenerbahce Beko")
