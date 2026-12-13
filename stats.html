@@ -40,7 +40,7 @@
       letter-spacing: 0.04em;
     }
     .topbar-inner, .brand-inner, .nav-inner, .page-wrap, .footer-inner {
-      width: min(1180px, calc(100% - 2rem));
+      width: min(1600px, calc(100% - 2rem));
       margin: 0 auto;
     }
     .topbar-inner {
@@ -96,56 +96,10 @@
       gap: 1rem;
       min-height: 52px;
     }
-    .menu {
-      display: flex;
-      flex-wrap: wrap;
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      gap: 0.15rem 0.1rem;
-    }
-    .menu a {
-      display: block;
-      padding: 0.7rem 0.85rem;
-      color: var(--navy);
-      font-size: 0.82rem;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      text-decoration: none;
-    }
-    .menu a:hover, .menu a[aria-current="page"] {
-      color: var(--blue);
-      text-decoration: none;
-    }
-    .menu a[aria-current="page"] {
-      box-shadow: inset 0 -3px 0 var(--accent);
-    }
-    .nav-tools { display: flex; align-items: center; gap: 0.7rem; }
-    .menu-toggle {
-      display: none;
-      border: 1px solid var(--line);
-      background: #fff;
-      color: var(--navy);
-      border-radius: 6px;
-      padding: 0.4rem 0.7rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
+    .nav-tools { display: flex; align-items: center; justify-content: flex-end; gap: 0.7rem; width: 100%; }
 
     .page-wrap { padding: 1.15rem 0 3rem; }
-    .breadcrumb {
-      color: var(--muted);
-      font-size: 0.86rem;
-      margin: 0 0 1rem;
-    }
-    .breadcrumb a { color: var(--muted); }
-    .layout {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 300px;
-      gap: 1.5rem;
-      align-items: start;
-    }
+    .layout { display: block; }
     .entry {
       background: var(--paper);
       border: 1px solid var(--line);
@@ -206,12 +160,6 @@
     .lang-switch button[aria-pressed="true"] {
       background: var(--navy);
       color: #fff;
-    }
-    #back-link {
-      display: inline-block;
-      margin: 0.15rem 0 0.85rem;
-      font-weight: 700;
-      font-size: 0.92rem;
     }
     .search-wrap { position: relative; margin-top: 0.4rem; }
     #search-label { font-weight: 700; color: var(--navy); }
@@ -333,33 +281,6 @@
     table tr:hover td { background: #eef4fb; }
     .table-wrap { overflow-x: auto; border: 1px solid var(--line); }
 
-    .sidebar { display: flex; flex-direction: column; gap: 1rem; }
-    .widget {
-      background: var(--paper);
-      border: 1px solid var(--line);
-      padding: 1rem 1.05rem 1.15rem;
-    }
-    .widget h2 {
-      margin: 0 0 0.8rem;
-      font-size: 1.05rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      border-bottom: 2px solid var(--navy);
-      padding-bottom: 0.4rem;
-    }
-    .widget ul { list-style: none; margin: 0; padding: 0; }
-    .widget li { border-bottom: 1px solid var(--line); }
-    .widget li:last-child { border-bottom: 0; }
-    .widget a {
-      display: block;
-      padding: 0.62rem 0;
-      color: var(--navy);
-      font-weight: 700;
-      text-decoration: none;
-    }
-    .widget a:hover { color: var(--blue); }
-    .widget p { margin: 0; color: var(--muted); font-size: 0.92rem; }
-
     .site-footer {
       background: var(--navy);
       color: #c9d3e3;
@@ -376,17 +297,9 @@
     .site-footer a { color: #fff; font-weight: 700; }
     .site-footer small { color: #93a1b8; }
 
-    @media (max-width: 960px) {
-      .layout { grid-template-columns: 1fr; }
-      .sidebar { order: 2; }
-    }
     @media (max-width: 800px) {
       .charts, .opponent-groups { grid-template-columns: 1fr; }
       .hero { flex-wrap: wrap; }
-      .menu-toggle { display: inline-flex; }
-      .menu { display: none; width: 100%; flex-direction: column; }
-      .nav-inner { flex-wrap: wrap; }
-      .site-nav.is-open .menu { display: flex; }
     }
     @media (max-width: 560px) {
       .metrics { grid-template-columns: 1fr 1fr; }
@@ -410,15 +323,8 @@
       <p class="tagline">Sports Analytics</p>
     </div>
   </header>
-  <nav class="site-nav" id="site-nav" aria-label="Main">
+  <nav class="site-nav" id="site-nav" aria-label="Language">
     <div class="nav-inner">
-      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-menu">Menu</button>
-      <ul class="menu" id="main-menu">
-        <li><a href="index.html">Home</a></li>
-        <li><a href="about.html">About Me</a></li>
-        <li><a href="projects.html">Projects</a></li>
-        <li><a href="stats.html" aria-current="page">European Team Stats</a></li>
-      </ul>
       <div class="nav-tools">
         <div class="lang-switch" role="group" aria-label="Language">
           <button type="button" id="lang-el" data-lang="el" aria-pressed="false">ΕΛ</button>
@@ -428,7 +334,6 @@
     </div>
   </nav>
   <div class="page-wrap">
-    <p class="breadcrumb"><a href="index.html">Home</a> / European Team Stats</p>
     <div class="layout">
       <article class="entry">
         <main>
@@ -439,7 +344,6 @@
             </div>
           </div>
           <p id="intro" class="subtle">The page shows the 2026-27 season in three views: combined, the European competition only, and the domestic league only. The combined average is weighted only within that season. Last year's matching round stays a separate option.</p>
-          <p><a id="back-link" href="index.html">Back to the site</a></p>
           <p id="summary" class="caption"></p>
           <div id="load-error" class="notice" hidden>Statistics did not load. Open the page from the site, not as a standalone file.</div>
           <div class="search-wrap">
@@ -458,21 +362,6 @@
           <section id="previous-season"></section>
         </main>
       </article>
-      <aside class="sidebar">
-        <div class="widget">
-          <h2>The Sixth Man</h2>
-          <p>Statistical views of European basketball: EuroLeague, EuroCup and domestic leagues in one place.</p>
-        </div>
-        <div class="widget">
-          <h2>On this site</h2>
-          <ul>
-            <li><a href="index.html">Home</a></li>
-            <li><a href="about.html">About Me</a></li>
-            <li><a href="projects.html">Projects</a></li>
-            <li><a href="stats.html">European Team Stats</a></li>
-          </ul>
-        </div>
-      </aside>
     </div>
   </div>
   <footer class="site-footer">
@@ -491,12 +380,6 @@
   </footer>
   <script>
     (function () {
-      const nav = document.getElementById("site-nav");
-      const toggle = nav.querySelector(".menu-toggle");
-      toggle.addEventListener("click", function () {
-        const open = nav.classList.toggle("is-open");
-        toggle.setAttribute("aria-expanded", open ? "true" : "false");
-      });
       if (window.Plotly && Plotly.newPlot) {
         const original = Plotly.newPlot.bind(Plotly);
         Plotly.newPlot = function (gd, data, layout, config) {

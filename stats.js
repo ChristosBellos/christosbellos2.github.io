@@ -683,7 +683,6 @@ function boot(data) {
     document.querySelector("#kicker").textContent = strings.kicker;
     document.querySelector("#page-title").textContent = strings.title;
     document.querySelector("#intro").textContent = strings.intro;
-    document.querySelector("#back-link").textContent = strings.back;
     document.querySelector("#search-label").textContent = strings.search;
     search.placeholder = strings.placeholder;
     document.querySelector("#load-error").textContent = strings.loadError;

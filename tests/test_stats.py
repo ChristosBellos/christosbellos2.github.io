@@ -25,6 +25,7 @@ from scraper import (
     OUTPUT_COLUMNS,
     _averages_from_logs,
     annotate,
+    opponent_rows_from_games,
     parse_html_table,
     parse_percent,
     parse_stats_document,
@@ -371,6 +372,41 @@ class DatabaseTests(unittest.TestCase):
             self.assertEqual(listed["Olympiacos"]["domestic"], ["Iraklis BC"])
             replace_played_opponents([], "2026-27", db_path)
             self.assertEqual(list_played_opponents("2026-27", db_path), {})
+
+    def test_opponent_rows_follow_latest_played_round(self) -> None:
+        games = [
+            {
+                "played": True,
+                "round": 1,
+                "utcDate": "2026-10-01",
+                "gameCode": 1,
+                "local": {"club": {"name": "Olympiacos Piraeus"}},
+                "road": {"club": {"name": "Virtus Bologna"}},
+            },
+            {
+                "played": False,
+                "round": 18,
+                "utcDate": "2026-12-20",
+                "gameCode": 3,
+                "local": {"club": {"name": "Olympiacos Piraeus"}},
+                "road": {"club": {"name": "Real Madrid"}},
+            },
+            {
+                "played": True,
+                "round": 16,
+                "utcDate": "2026-12-11",
+                "gameCode": 2,
+                "local": {"club": {"name": "Panathinaikos AKTOR Athens"}},
+                "road": {"club": {"name": "Olympiacos Piraeus"}},
+            },
+        ]
+        rows = opponent_rows_from_games(games)
+        olympiacos = [row for row in rows if row["team_name"] == "Olympiacos"]
+        self.assertEqual(
+            [row["opponent_name"] for row in olympiacos],
+            ["Virtus Bologna", "Panathinaikos"],
+        )
+        self.assertEqual(olympiacos[-1]["game_order"], 2)
 
 
 if __name__ == "__main__":

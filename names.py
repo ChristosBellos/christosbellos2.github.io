@@ -115,6 +115,7 @@ _RAW_ALIASES: dict[str, str] = {
     "Besiktas Icrypex": "Besiktas Icrypex",
     "Besiktas Istanbul": "Besiktas Icrypex",
     "Besiktas GAIN Istanbul": "Besiktas Icrypex",
+    "Besiktas Fuzul Istanbul": "Besiktas Icrypex",
     "Umana Venezia": "Umana Venezia",
     "Umana Reyer Venice": "Umana Venezia",
     "Buducnost Voli Podgorica": "Buducnost Voli Podgorica",

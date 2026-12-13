@@ -17,6 +17,7 @@ import time
 import urllib.request
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from typing import Callable
 
 import pandas as pd
@@ -701,6 +702,76 @@ def _averages_from_logs(logs: pd.DataFrame, league: dict[str, str]) -> pd.DataFr
     return annotated
 
 
+def _club_name(game: dict, side: str) -> str:
+    club = ((game.get(side) or {}).get("club") or {})
+    return canonical_team_name(str(club.get("name") or ""))
+
+
+def opponent_rows_from_games(games: list[dict], scope: str = "europe") -> list[dict[str, object]]:
+    """Unique opponents in the order each team first played them."""
+    played = [game for game in games if game.get("played")]
+    played.sort(
+        key=lambda game: (game.get("round") or 0, game.get("utcDate") or "", game.get("gameCode") or 0)
+    )
+    seen: dict[str, list[str]] = {}
+    rows: list[dict[str, object]] = []
+    for game in played:
+        local = _club_name(game, "local")
+        road = _club_name(game, "road")
+        if not local or not road or local == road:
+            continue
+        for team_name, opponent_name in ((local, road), (road, local)):
+            names = seen.setdefault(team_name, [])
+            if opponent_name in names:
+                continue
+            names.append(opponent_name)
+            rows.append(
+                {
+                    "team_name": team_name,
+                    "opponent_name": opponent_name,
+                    "scope": scope,
+                    "game_order": len(names),
+                }
+            )
+    return rows
+
+
+def collect_played_opponent_rows(season: str = CURRENT_SEASON) -> list[dict[str, object]]:
+    """Read finished Euroleague and Eurocup games through the latest round."""
+    rows: list[dict[str, object]] = []
+    games: list[dict] = []
+    for league_code in ("euroleague", "eurocup"):
+        codes = euroleague_api_codes(league_code, season)
+        if codes is None:
+            continue
+        competition, season_code = codes
+        payload = _fetch_json(
+            EUROLEAGUE_GAMES_URL.format(competition=competition, season_code=season_code) + "?limit=600"
+        )
+        games.extend(payload.get("data") or [])
+    rows.extend(opponent_rows_from_games(games, "europe"))
+    return rows
+
+
+def refresh_played_opponents(season: str = CURRENT_SEASON, db_path: Path | str | None = None) -> int:
+    """Replace European opponents from the live feed and keep stored domestic lists."""
+    from database import list_played_opponents, replace_played_opponents
+
+    existing = list_played_opponents(season, db_path)
+    rows = collect_played_opponent_rows(season)
+    for team_name, buckets in existing.items():
+        for index, opponent_name in enumerate(buckets.get("domestic") or [], start=1):
+            rows.append(
+                {
+                    "team_name": team_name,
+                    "opponent_name": opponent_name,
+                    "scope": "domestic",
+                    "game_order": index,
+                }
+            )
+    return replace_played_opponents(rows, season, db_path)
+
+
 def played_euro_games(league_code: str, season: str) -> int | None:
     """How many Euroleague or Eurocup games have a final score, if the feed answers."""
     codes = euroleague_api_codes(league_code, season)
@@ -985,7 +1056,9 @@ if __name__ == "__main__":
     init_db()
     scraped, scrape_reports = scrape_all(_print_progress)
     saved = upsert_team_stats(scraped)
+    opponents_saved = refresh_played_opponents()
     published = write_payload()
+    print(f"Saved {opponents_saved} played-opponent rows.")
     print(f"Saved {saved} team-competition rows.")
     print(f"Updated {published.name} for the site.")
     for report in scrape_reports:
